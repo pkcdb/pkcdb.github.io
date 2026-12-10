@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>프레로마 초등부</title>
+<meta name="description" content="프레로마 초등부 선생님 앱">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="프레로마 초등부">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #ffffff; overflow: hidden; }
+  body { font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #293e9b; }
+
+  /* 앱 칸: 화면 꽉 차게, 노치·홈 막대 자리는 비운다 */
+  .shell {
+    position: fixed; left: 0; right: 0; top: 0;
+    height: 100vh; height: 100dvh;
+    box-sizing: border-box;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .shell iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+  /* 첫 화면: 앱이 뜨기 전까지만 */
+  .splash {
+    position: fixed; inset: 0; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: #ffffff;
+    padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom);
+    transition: opacity .15s ease;
+  }
+  .splash.done { opacity: 0; pointer-events: none; }
+  .splash img { width: auto; height: min(34vh, 240px); }
+  .splash h1 { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .splash .bar { width: 200px; height: 4px; background: #e5e5ea; overflow: hidden; border-radius: 2px; }
+  .splash .bar i { display: block; width: 0; height: 100%; background: #293e9b; border-radius: 2px; }
+  .splash .msg { margin: -8px 0 0; font-size: 13px; color: #8e8e93; font-variant-numeric: tabular-nums; }
+  .splash.slow .msg, .splash.off .msg { font-size: 15px; color: #293e9b; opacity: .75; }
+  .splash.off .bar { display: none; }
+  .splash button {
+    display: none; margin-top: 4px; padding: 10px 18px; font: inherit; font-size: 15px; font-weight: 700;
+    color: #293e9b; background: #ffffff; border: 1.5px solid #293e9b; border-radius: 10px;
+  }
+  .splash.slow button { display: block; }
+
+  /* 회의 녹음 화면(12-10): 앱이 '녹음 시작'을 알리면 이 페이지가 직접 녹음한다 — 팝업 창을 쓰지 않는다 */
+  .rec {
+    position: fixed; inset: 0; z-index: 5; overflow-y: auto;
+    display: flex; flex-direction: column; justify-content: center; gap: 12px;
+    box-sizing: border-box; background: #ffffff; text-align: center;
+    padding: calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 24px);
+  }
+  .rec[hidden] { display: none; }
+  .rec .rh { margin: 0; font-size: 17px; font-weight: 700; color: #6b6b73; }
+  .rec .rt { margin: 6px 0 2px; font-size: 44px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .rec .rt i { display: inline-block; width: 16px; height: 16px; margin: 0 10px 6px 0; border-radius: 50%; background: #d70015; vertical-align: middle; }
+  .rec .rt i[hidden] { display: none; }
+  .rec .rs { min-height: 3em; margin: 0 0 8px; font-size: 16px; line-height: 1.5; color: #3a3a40; }
+  .rec button {
+    display: block; width: 100%; max-width: 420px; min-height: 56px; margin: 0 auto; box-sizing: border-box;
+    border: 0; border-radius: 12px; font: inherit; font-size: 18px; font-weight: 700; background: #293e9b; color: #ffffff;
+  }
+  .rec button.ln { background: #ffffff; color: #293e9b; border: 1.5px solid #293e9b; }
+  .rec button[hidden] { display: none; }
+  .rec button[disabled] { opacity: .45; }
+</style>
+<noscript><style>.splash { display: none; }</style></noscript>
+<script src="kakao.js"></script><!-- 카카오 로그인(12-10) — 앱 칸이 '안녕'을 보내기 전에 듣고 있어야 해서 head 에, async·defer 없이 -->
+</head>
+<body>
+<div class="shell">
+  <iframe id="app"
+    src="https://script.google.com/macros/s/AKfycbyT21ezeeAbSSAyQhjqnRmthx4BKIW2D5fxiTL2ZHH-AttiDEdZAaWBtU2tlVh_A2pxcQ/exec"
+    title="프레로마 초등부"
+    allow="microphone; clipboard-write; fullscreen"></iframe>
+</div>
+
+<div class="rec" id="rec" hidden role="dialog" aria-modal="true" aria-label="초등부 회의 녹음">
+  <p class="rh">초등부 회의 녹음</p>
+  <p class="rt" role="timer" aria-live="off"><i id="recDot" hidden></i><span id="recL">녹음 준비 중</span> <span id="recN">00:00</span></p>
+  <p class="rs" id="recS" role="status" aria-live="polite">마이크를 켜는 중…</p>
+  <button type="button" id="recP" class="ln" hidden>일시정지</button>
+  <button type="button" id="recE" hidden>끝내고 올리기</button>
+  <button type="button" id="recG" hidden>녹음 시작</button>
+  <button type="button" id="recX" class="ln" hidden>닫기</button>
+</div>
+
+<div class="splash" id="splash" role="status" aria-live="polite">
+  <img src="church-360.webp" alt="" width="360" height="676">
+  <h1>프레로마 초등부</h1>
+  <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+  <p class="msg" id="msg">불러오는 중 0%</p>
+  <button type="button" id="retry">다시 불러오기</button>
+</div>
+
+<script>
+(function () {
+  var app = document.getElementById('app');
+  var splash = document.getElementById('splash');
+  var msg = document.getElementById('msg');
+
+  var fill = document.getElementById('fill');
+  // 진행 막대 — 실제 단계: 25 이 껍데기 · 50 앱 화면 스크립트 · 75 로그인 확인(자료 받음) · 100 첫 화면
+  // 단계 사이에는 다음 단계 바로 아래까지만 천천히 차오른다(멈춘 것처럼 보이지 않게, 앞질러 가지 않게)
+  var P = { shown: 0, target: 0, cap: 24, raf: 0, got: false, done: false };
+  function cap(p) { return p >= 100 ? 100 : p >= 75 ? 99 : p >= 50 ? 74 : p >= 25 ? 49 : 24; }
+  function paint() {
+    fill.style.width = P.shown.toFixed(1) + '%';
+    if (!splash.classList.contains('slow') && !splash.classList.contains('off')) msg.textContent = '불러오는 중 ' + Math.floor(P.shown) + '%';
+  }
+  function tick() {
+    if (P.raf) return;
+    P.raf = requestAnimationFrame(function step() {
+      P.raf = 0;
+      var goal = P.target;
+      if (P.shown >= goal - 0.5 && goal < P.cap) goal = Math.min(P.cap, P.shown + 0.06);
+      P.shown += (goal - P.shown) * 0.12;
+      if (Math.abs(goal - P.shown) < 0.3) P.shown = goal;
+      paint();
+      if (P.shown >= 100) { setTimeout(hide, 200); return; }
+      P.raf = requestAnimationFrame(step);
+    });
+  }
+  function go(p) { if (p > P.target) { P.target = p; P.cap = cap(p); } tick(); }
+
+  function hide() {
+    if (P.done) return;
+    P.done = true;
+    splash.classList.add('done');
+    setTimeout(function () { splash.style.display = 'none'; }, 200);
+  }
+
+  // 앱(구글 쪽 칸)이 보내는 단계 알림만 받는다
+  window.addEventListener('message', function (e) {
+    var o = String(e.origin || '');
+    if (!(o === 'https://script.google.com' || /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com$/.test(o))) return;
+    var d = e.data;
+    if (!d || d.pk !== 'load' || typeof d.p !== 'number') return;
+    P.got = true;
+    go(Math.max(0, Math.min(100, d.p)));
+  });
+
+  if (!navigator.onLine) {
+    splash.classList.add('off');
+    msg.textContent = '인터넷에 연결되면 열립니다';
+    window.addEventListener('online', function () { location.reload(); });
+  } else {
+    go(25);
+    // 예전 앱처럼 단계 알림이 안 오면: 칸이 다 뜬 뒤 잠깐 기다렸다가 100으로 채우고 닫는다
+    app.addEventListener('load', function () {
+      setTimeout(function () { if (!P.got) go(100); }, 1500);
+    });
+  }
+
+  // 20초가 지나도 안 뜨면 다시 불러오기 단추
+  setTimeout(function () {
+    if (P.done || splash.classList.contains('off')) return;
+    splash.classList.add('slow');
+    msg.textContent = '연결이 느려요';
+  }, 20000);
+  document.getElementById('retry').addEventListener('click', function () { location.reload(); });
+
+  // ── 회의 녹음(12-10) ──
+  // 앱(구글 쪽 칸)이 처음 뜰 때 {pk:'hello'} → 이 페이지가 {pk:'wrap'} 로 답한다(앱은 그때부터 팝업 대신 이 화면을 연다).
+  // 녹음은 이 페이지가 하고, 올리기는 조각마다 앱 칸에 넘겨 로그인한 선생님 이름으로 서버(recStart·recChunk·recEnd)에 올린다.
+  // 서버가 임기 중 교사 임원단인지 다시 본다. 로그인 표는 앱 칸 밖으로 나오지 않는다.
+  var APP = null, RQ = {}, rqn = 0;
+  var R = {
+    box: document.getElementById('rec'), dot: document.getElementById('recDot'), L: document.getElementById('recL'),
+    N: document.getElementById('recN'), S: document.getElementById('recS'), P: document.getElementById('recP'),
+    E: document.getElementById('recE'), G: document.getElementById('recG'), X: document.getElementById('recX')
+  };
+  var mr = null, st = null, rid = null, buf = [], bsz = 0, idx = 0, q = Promise.resolve(), acc = 0, t0 = 0, on = false,
+    tm = null, wl = null, mime = '', ext = 'webm', fail = 0, ending = false, lastFlush = 0, state = '', lastMsg = '';
+  function fromApp(o) { return o === 'https://script.google.com' || /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com$/.test(o); }
+  window.addEventListener('message', function (e) {
+    if (!fromApp(String(e.origin || '')) || !e.source) return;
+    var d = e.data || {};
+    if (d.pk === 'hello') { APP = { w: e.source, o: e.origin }; try { e.source.postMessage({ pk: 'wrap', v: 1 }, e.origin); } catch (x) { } return; }
+    if (!APP || e.source !== APP.w) return;
+    if (d.pk === 'recr' && RQ[d.rq]) { RQ[d.rq](d); return; }
+    if (d.pk === 'recui' && d.op === 'open') openRec();
+  });
+  function up(fn, a) {
+    return new Promise(function (ok, no) {
+      if (!APP) { no(new Error('NOAPP')); return; }
+      var k = 'q' + (++rqn), to = setTimeout(function () { delete RQ[k]; no(new Error('TIMEOUT')); }, fn === 'recEnd' ? 360000 : 150000);
+      RQ[k] = function (d) { clearTimeout(to); delete RQ[k]; if (d.ok) ok(d.r); else { var er = new Error(d.msg || '오류'); er.code = d.code || ''; no(er); } };
+      try { APP.w.postMessage({ pk: 'rec', rq: k, fn: fn, args: a }, APP.o); } catch (x) { clearTimeout(to); delete RQ[k]; no(x); }
+    });
+  }
+  function tell(m) { try { APP && APP.w.postMessage({ pk: 'recdone', msg: m || '' }, APP.o); } catch (x) { } }
+  function say(x) { R.S.textContent = x; }
+  function mmss(s) { s = Math.floor(s); var m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + (s % 60 < 10 ? '0' : '') + s % 60; }
+  function secs() { return (acc + (on ? Date.now() - t0 : 0)) / 1000; }
+  function ui(k) {
+    state = k;
+    var L = { prep: '녹음 준비 중', rec: '녹음 중', pause: '일시정지', up: '올리는 중', upfail: '올리지 못함', done: '올렸어요', short: '저장 안 함', err: '녹음 못 함' };
+    R.L.textContent = L[k] || '';
+    R.dot.hidden = k !== 'rec';
+    R.N.hidden = k === 'err';
+    R.P.hidden = !(k === 'rec' || k === 'pause'); R.P.textContent = k === 'pause' ? '이어서 녹음' : '일시정지';
+    R.E.hidden = !(k === 'rec' || k === 'pause' || k === 'up' || k === 'upfail'); R.E.disabled = k === 'up'; R.E.textContent = k === 'up' ? '올리는 중…' : '끝내고 올리기';
+    R.G.hidden = !(k === 'err' || k === 'short'); R.G.textContent = k === 'err' ? '다시 시도' : '다시 녹음';
+    R.X.hidden = !(k === 'err' || k === 'short' || k === 'done');
+  }
+  function b64(blob) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { var u = String(r.result); ok(u.slice(u.indexOf(',') + 1)); }; r.onerror = no; r.readAsDataURL(blob); }); }
+  function tryUp(fn, a, k) {
+    return up(fn, a).catch(function (e) {
+      if (k >= 4 || /NO_PERM|NEED_LOGIN|BAD/.test(String(e.code))) throw e;
+      if (state === 'rec') say('인터넷 연결을 기다리는 중…');
+      return new Promise(function (r) { setTimeout(r, 3000 * (k + 1)); }).then(function () { return tryUp(fn, a, k + 1); });
+    });
+  }
+  function send(n, blob) {
+    q = q.then(function () { return b64(blob); }).then(function (d) { return tryUp('recChunk', [rid, n, d], 0); })
+      .then(function () { if (state === 'rec') say('녹음 중 · 화면을 켜 두세요'); }, function () { fail++; if (state === 'rec') say('인터넷이 끊겨 빠진 부분이 있어요 · 녹음은 계속돼요'); });
+    return q;
+  }
+  function flush() { if (!buf.length) return; var b = new Blob(buf, { type: mime || 'audio/webm' }); buf = []; bsz = 0; lastFlush = Date.now(); send(idx++, b); }
+  function lock() { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wl = w; }, function () { }); }
+  function stopAll() {
+    try { st && st.getTracks().forEach(function (x) { x.stop(); }); } catch (x) { }
+    clearInterval(tm); tm = null;
+    try { wl && wl.release(); } catch (x) { } wl = null;
+  }
+  function openRec() {
+    R.box.hidden = false;
+    if (mr && mr.state !== 'inactive') return;      // 이미 녹음 중이면 화면만 다시 보인다
+    if (state === 'up' || state === 'upfail') return;
+    startRec();
+  }
+  function startRec() {
+    ui('prep'); R.N.textContent = '00:00'; say('마이크를 켜는 중…');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { ui('err'); say('이 브라우저는 녹음을 못 해요. 크롬(아이폰은 사파리)에서 열어 주세요'); return; }
+    mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].filter(function (x) { return MediaRecorder.isTypeSupported(x); })[0] || '';
+    ext = mime.indexOf('mp4') >= 0 ? 'm4a' : mime.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } })
+      .then(function (s) { st = s; return up('recStart', [ext]); })
+      .then(function (r) {
+        rid = r.id; idx = 0; buf = []; bsz = 0; fail = 0; ending = false; q = Promise.resolve();
+        mr = new MediaRecorder(st, mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 });
+        mr.ondataavailable = function (e) {
+          if (e.data && e.data.size) { buf.push(e.data); bsz += e.data.size; }
+          if (mr && mr.state === 'recording' && (bsz >= 4e6 || Date.now() - lastFlush >= 12e4)) flush();   // 2분 조각
+        };
+        st.getAudioTracks().forEach(function (tr) { tr.onended = function () { finish('전화 등으로 마이크가 끊겨 여기까지 저장해요'); }; });
+        acc = 0; t0 = Date.now(); on = true; lastFlush = t0;
+        mr.start(10000);
+        ui('rec'); say('녹음 중 · 화면을 켜 두세요'); lock();
+        tm = setInterval(function () { var s = secs(); R.N.textContent = mmss(s); if (s >= 7200) finish('2시간이 지나 자동으로 끝냈어요'); }, 500);
+      })
+      .catch(function (e) {
+        stopAll(); mr = null;
+        var n = String(e && (e.code || e.name || e.message) || e);
+        ui('err');
+        say(/NotAllowed|Permission|denied|Security/i.test(n) ? '마이크 허락이 필요해요. 주소창 왼쪽 자물쇠(또는 설정 › 사이트 설정 › 마이크)에서 이 주소의 마이크를 허용한 뒤 [다시 시도]를 눌러 주세요'
+          : /NO_PERM/.test(n) ? '회의 녹음은 교사 임원단만 할 수 있어요'
+          : /NEED_LOGIN/.test(n) ? '로그인이 풀렸어요. 앱에서 다시 들어간 뒤 해 주세요'
+          : /NotFound|DevicesNotFound/i.test(n) ? '마이크를 찾지 못했어요'
+          : /NOAPP/.test(n) ? '앱이 아직 다 뜨지 않았어요. 잠시 뒤 [다시 시도]를 눌러 주세요'
+          : '녹음을 시작하지 못했어요. [다시 시도]를 눌러 주세요');
+      });
+  }
+  function finish(why) {
+    if (ending || !mr) return;
+    ending = true;
+    var s0 = secs(); acc = s0 * 1000; on = false;
+    var short = s0 < 30;
+    ui('up');
+    var done = function () {
+      flush();
+      say(short ? '30초보다 짧아 저장하지 않아요' : '올리는 중… 이 화면을 닫지 마세요');
+      q.then(function () { return tryUp('recEnd', [rid, fail ? 0 : idx, s0, short ? 1 : 0], 0); }).then(function () {
+        stopAll(); mr = null; ending = false;
+        if (short) { ui('short'); say('30초보다 짧아 저장하지 않았어요'); return; }
+        lastMsg = (why ? why + ' · ' : '') + '녹음 올림 · 회의록은 Claude 가 정리 중' + (fail ? ' (빠진 부분 있음)' : '');
+        ui('done'); say(lastMsg); tell(lastMsg);
+      }, function () { ending = false; ui('upfail'); say('올리지 못했어요. 인터넷을 확인하고 [끝내고 올리기]를 다시 눌러 주세요'); });
+    };
+    if (mr.state !== 'inactive') { mr.onstop = done; try { mr.stop(); } catch (x) { done(); } } else done();
+  }
+  R.P.addEventListener('click', function () {
+    if (!mr) return;
+    if (mr.state === 'recording') { mr.pause(); acc += Date.now() - t0; on = false; ui('pause'); say('잠시 멈춤 · [이어서 녹음]을 누르세요'); }
+    else if (mr.state === 'paused') { mr.resume(); t0 = Date.now(); on = true; ui('rec'); say('녹음 중 · 화면을 켜 두세요'); }
+  });
+  R.E.addEventListener('click', function () { if (state === 'upfail') { ending = false; finish(''); } else finish(''); });
+  R.G.addEventListener('click', startRec);
+  R.X.addEventListener('click', function () { R.box.hidden = true; tell(state === 'done' ? lastMsg : ''); state = ''; });
+  document.addEventListener('visibilitychange', function () {
+    if (!mr || mr.state === 'inactive' || document.hidden) return;
+    lock(); if (state === 'rec') say('녹음 중 · 화면을 켜 두세요');
+  });
+  window.addEventListener('beforeunload', function (e) { if (mr && mr.state !== 'inactive') { e.preventDefault(); e.returnValue = ''; } });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function (e) {
+        console.warn('서비스워커 등록 실패', e);
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>

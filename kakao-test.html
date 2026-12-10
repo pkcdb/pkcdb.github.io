@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>카카오 로그인 시험 — 프레로마 초등부</title>
+<!--
+  카카오 로그인 시험 페이지 (2026-12-10 초안, 아직 올리지 않음)
+
+  올릴 곳: https://leewoojin1122-littup.github.io/pleroma27/kakao-test.html
+           (이 주소를 카카오 리다이렉트 URI 로 등록한다. 시험이 끝나면 저장소와 카카오 등록에서 모두 지운다.)
+  채울 것: 아래 스크립트 맨 위 세 값
+    JS_KEY  카카오 디벨로퍼스 › 앱 › 플랫폼 키 › JavaScript 키 (공개용 키 — 등록한 도메인에서만 동작)
+    SRI     카카오 SDK 다운로드 페이지 2.8.5 줄의 'SRI 해시 복사' 값
+    SERVER  앱스크립트 '시험용 배포' 주소(…/exec). 지금 앱 주소(@83)와 다른 새 배포 — 시험이 끝나면 보관 처리한다.
+  하는 일: [카카오 로그인] → 카카오(휴대폰이면 카카오톡 간편로그인) → 이 페이지로 돌아옴 → 서버가 인가 코드를
+           토큰으로 바꿔 회원번호만 읽고 토큰은 바로 끝냄 → 이 화면에 회원번호만 보인다. 이름·사진·전화번호는 받지 않는다.
+  REST 키·클라이언트 시크릿은 이 파일에 없다(서버 스크립트 속성에만).
+-->
+<style>
+  body { margin: 0; font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; color: #1c1c1e; background: #ffffff; }
+  main { max-width: 460px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 28px); }
+  h1 { margin: 0 0 6px; font-size: 24px; font-weight: 800; color: #293e9b; letter-spacing: -0.02em; }
+  p { margin: 0 0 14px; font-size: 15px; line-height: 1.55; color: #3a3a40; }
+  ol { margin: 0 0 18px; padding-left: 20px; font-size: 15px; line-height: 1.7; color: #3a3a40; }
+  button { display: block; width: 100%; min-height: 54px; margin: 0 0 10px; border: 0; border-radius: 12px; font: inherit; font-size: 17px; font-weight: 700; }
+  button[disabled] { opacity: .5; }
+  .go { background: #FEE500; color: rgba(0, 0, 0, .85); }
+  .ln { background: #ffffff; color: #293e9b; border: 1.5px solid #293e9b; }
+  .res { margin: 18px 0 14px; padding: 18px 16px; border-top: 1px solid #d1d1d6; border-bottom: 1px solid #d1d1d6; text-align: center; }
+  .res small { display: block; font-size: 13px; color: #6b6b73; }
+  .res b { display: block; margin-top: 6px; font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .02em; word-break: break-all; }
+  .res.bad b { font-size: 18px; color: #d70015; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 4px; border-bottom: 1px solid #ececf0; text-align: left; vertical-align: top; }
+  th { width: 38%; color: #6b6b73; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>카카오 로그인 시험</h1>
+  <p>프레로마 초등부 선생님 앱에 카카오 로그인을 붙이기 전에, 카카오 확인이 되는지만 보는 화면입니다.</p>
+  <ol>
+    <li>[카카오 로그인]을 누릅니다.</li>
+    <li>카카오톡(또는 카카오 화면)에서 처음 한 번 [동의하고 계속하기]를 누릅니다.</li>
+    <li>이 화면으로 돌아오면 아래에 회원번호가 보입니다.</li>
+  </ol>
+
+  <button type="button" class="go" id="go" disabled>카카오 로그인</button>
+  <button type="button" class="ln" id="go2" disabled>카카오계정(아이디)으로 로그인</button>
+
+  <div class="res" id="res" role="status" aria-live="polite">
+    <small>회원번호</small>
+    <b id="rid">아직 없음</b>
+  </div>
+
+  <table>
+    <tbody>
+      <tr><th>브라우저</th><td id="ua"></td></tr>
+      <tr><th>준비</th><td id="prep">확인 중</td></tr>
+      <tr><th>돌아온 결과</th><td id="back">-</td></tr>
+      <tr><th>서버</th><td id="srv">-</td></tr>
+    </tbody>
+  </table>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var JS_KEY = '23f3880aae1b3e7d2934b44f9d679d7b';  // JavaScript 키(공개해도 되는 키, 등록한 도메인에서만 동작)
+  var SRI = 'sha384-v6JKY3z4FUkWq21oZDHZe74YvuPk/WUrVLrDHTBojHXClOSa3iXy7sCXPY1jkFbj';  // 카카오 다운로드 페이지에 적힌 2.8.5 kakao.min.js 무결성 값
+  var SERVER = 'https://script.google.com/macros/s/AKfycbz2QZMv3o0PZtvVj6PT8CWvTpWm7REUEv-hN9GkrkZgmqvisnc1FQB7v1VW7xIRFwx8DA/exec';  // 시험 전용 앱스크립트 배포 @103(앱 주소 아님)
+  var SDK = 'https://t1.kakaocdn.net/kakao_js_sdk/2.8.5/kakao.min.js';
+  var REDIRECT = location.origin + location.pathname;   // 이 페이지 주소 그대로(주소를 옮겨도 고치지 않게) — 카카오와 서버 허용 목록에 등록돼 있어야 한다
+  var SK = 'pk-kakao-test-state';
+  function $(id) { return document.getElementById(id); }
+  function show(t, bad) { $('rid').textContent = t; $('res').classList.toggle('bad', !!bad); }
+  function rnd() {
+    var a = new Uint8Array(16); crypto.getRandomValues(a);
+    return Array.prototype.map.call(a, function (b) { return (b < 16 ? '0' : '') + b.toString(16); }).join('');
+  }
+
+  var inTalk = /KAKAOTALK/i.test(navigator.userAgent);
+  $('ua').textContent = inTalk ? '카카오톡 안 브라우저' : (/Android|iPhone|iPad/i.test(navigator.userAgent) ? '휴대폰 브라우저' : 'PC 브라우저');
+
+  // 1) 카카오에서 돌아왔을 때 — 주소에서 코드를 바로 지우고 state 를 맞춰 본다
+  var q = new URLSearchParams(location.search), code = q.get('code'), st = q.get('state'), er = q.get('error');
+  if (code || er) {
+    history.replaceState(null, '', location.pathname);
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(SK) || 'null'); localStorage.removeItem(SK); } catch (e) { }
+    if (er) {
+      $('back').textContent = er === 'access_denied' ? '취소했어요(access_denied)' : '카카오 오류: ' + er;
+      show('받지 못함', true);
+    } else if (!saved || saved.s !== st) {
+      $('back').textContent = 'state 가 맞지 않아요 — 다른 창이나 다른 브라우저로 돌아온 것 같아요';
+      show('다시 눌러 주세요', true);
+    } else {
+      $('back').textContent = '인가 코드 받음(' + Math.round((Date.now() - saved.t) / 1000) + '초 걸림)';
+      if (!SERVER) { $('srv').textContent = '시험용 서버 주소(SERVER)가 비어 있어요'; show('서버 없음', true); }
+      else {
+        $('srv').textContent = '회원번호 확인 중…';
+        show('확인 중…');
+        // 코드는 한 번만 쓰이고 몇 분 안에 끝난다. 서버는 REST 키·시크릿으로 토큰을 받아 회원번호만 읽고 토큰을 바로 끝낸다.
+        fetch(SERVER + '?kakaotest=1&code=' + encodeURIComponent(code) + '&ru=' + encodeURIComponent(REDIRECT), { method: 'GET', redirect: 'follow', cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (x) {
+            if (x && x.ok && x.id) { $('srv').textContent = '됨'; show(String(x.id)); }
+            else { $('srv').textContent = (x && x.msg || '실패') + (x && x.kakao ? ' · 카카오 코드 ' + x.kakao : ''); show('받지 못함', true); }
+          }, function () { $('srv').textContent = '서버에 닿지 못했어요(주소·배포 확인)'; show('받지 못함', true); });
+      }
+    }
+  } else if (SERVER) {
+    // 누르기 전 점검: 서버에 키 2개가 들어 있는지 · 서버가 카카오에 닿는지(키 값은 오지 않는다)
+    $('srv').textContent = '점검 중…';
+    fetch(SERVER + '?kakaotest=1', { method: 'GET', redirect: 'follow', cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (x) {
+        if (x && x.check && x.rest && x.secret && x.kakao) $('srv').textContent = '준비됨(키 2개 있음 · 카카오 연결 됨)';
+        else $('srv').textContent = '준비 안 됨: ' + (x && x.rest ? '' : 'REST 키 없음 ') + (x && x.secret ? '' : '시크릿 없음 ') + (x && x.kakao ? '' : '카카오 연결 안 됨');
+      }, function () { $('srv').textContent = '서버에 닿지 못했어요(주소·배포 확인)'; });
+  }
+
+  // 2) 카카오 SDK 불러오기
+  if (!JS_KEY) { $('prep').textContent = 'JavaScript 키(JS_KEY)가 비어 있어요'; return; }
+  var s = document.createElement('script');
+  s.src = SDK; s.crossOrigin = 'anonymous'; if (SRI) s.integrity = SRI;
+  s.onload = function () {
+    try { if (!window.Kakao.isInitialized()) window.Kakao.init(JS_KEY); } catch (e) { $('prep').textContent = '카카오 초기화 실패: ' + e.message; return; }
+    if ($('prep').textContent === '확인 중') $('prep').textContent = '카카오 SDK ' + (window.Kakao.VERSION || '') + ' 준비됨';
+    $('go').disabled = false; $('go2').disabled = false;
+  };
+  s.onerror = function () { $('prep').textContent = '카카오 SDK 를 불러오지 못했어요(인터넷 또는 SRI 값 확인)'; };
+  document.head.appendChild(s);
+
+  // 3) 누르는 그 순간에 바로 부른다(카카오톡 앱은 사람이 누른 순간에만 열린다)
+  function go(talk) {
+    var v = rnd();
+    try { localStorage.setItem(SK, JSON.stringify({ s: v, t: Date.now() })); } catch (e) { }
+    window.Kakao.Auth.authorize({ redirectUri: REDIRECT, state: v, throughTalk: talk });
+  }
+  $('go').addEventListener('click', function () { go(true); });     // 휴대폰: 카카오톡 간편로그인
+  $('go2').addEventListener('click', function () { go(false); });   // 카카오톡 없이 카카오계정 화면으로
+})();
+</script>
+</body>
+</html>
