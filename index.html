@@ -67,26 +67,44 @@
   }
   .splash.slow button { display: block; }
 
-  /* 회의 녹음 화면(12-10): 앱이 '녹음 시작'을 알리면 이 페이지가 직접 녹음한다 — 팝업 창을 쓰지 않는다 */
+  /* 회의 녹음 창(12-10 · 12-13 떠 있는 창): 앱이 '녹음 시작'을 알리면 이 페이지가 직접 녹음한다.
+     12-13 부장 "녹음할때 별도로 팝업창띄워서 진행해줘. 어플 사용못하니까 불편해" — 화면 전체를 덮지 않고 아래 탭 막대 위에 작게 떠 있다.
+     창 밖은 그대로 앱이라 녹음하는 동안 앱을 쓸 수 있다. 새 창(window.open)은 쓰지 않는다 — 폰에서 새 창은 화면 전체를 덮고,
+     앱으로 오가는 사이 녹음 창이 뒤로 가면 폰이 마이크를 막아 소리가 0으로 들어온다(12-13 회의 녹음 26분 중 23분이 0). */
   .rec {
-    position: fixed; inset: 0; z-index: 5; overflow-y: auto;
-    display: flex; flex-direction: column; justify-content: center; gap: 12px;
-    box-sizing: border-box; background: #ffffff; text-align: center;
-    padding: calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 24px);
+    position: fixed; z-index: 5; left: 10px; right: 10px; margin: 0 auto; max-width: 460px; box-sizing: border-box;
+    bottom: calc(env(safe-area-inset-bottom) + 72px);   /* 앱 아래 탭 막대(약 62px) 위 — 앱이 녹음 창을 열 때 실제 높이를 알려 주면 그 위 10px 로 옮긴다 */
+    padding: 10px 12px 12px; background: #ffffff; border: 1px solid #c9ccd6; border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(20, 24, 40, .16); color: #1d1d1f; text-align: left;
   }
   .rec[hidden] { display: none; }
-  .rec .rh { margin: 0; font-size: 17px; font-weight: 700; color: #6b6b73; }
-  .rec .rt { margin: 6px 0 2px; font-size: 44px; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-  .rec .rt i { display: inline-block; width: 16px; height: 16px; margin: 0 10px 6px 0; border-radius: 50%; background: #d70015; vertical-align: middle; }
+  .rec .rr { display: flex; align-items: center; gap: 8px; }
+  .rec .rt { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 19px; font-weight: 800; line-height: 1.3; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; color: #293e9b; }
+  .rec .rt i { display: inline-block; width: 10px; height: 10px; margin: 0 7px 3px 1px; border-radius: 50%; background: #d70015; vertical-align: middle; }
   .rec .rt i[hidden] { display: none; }
-  .rec .rs { min-height: 3em; margin: 0 0 8px; font-size: 16px; line-height: 1.5; color: #3a3a40; }
-  .rec button {
-    display: block; width: 100%; max-width: 420px; min-height: 56px; margin: 0 auto; box-sizing: border-box;
-    border: 0; border-radius: 12px; font: inherit; font-size: 18px; font-weight: 700; background: #293e9b; color: #ffffff;
+  .rec .rh { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: #55555c; word-break: keep-all; }
+  .rec .rs { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: #3a3a40; word-break: keep-all; }
+  .rec .rs:empty, .rec .rh[hidden] { display: none; }
+  .rec .rw { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #fff4cc; }
+  .rec .rw[hidden] { display: none; }
+  .rec .rw p { flex: 1 1 auto; margin: 0; font-size: 14px; font-weight: 700; line-height: 1.45; color: #3a2f00; word-break: keep-all; }
+  .rec .rb { display: flex; gap: 8px; margin-top: 10px; }
+  .rec .rb button {
+    flex: 1 1 0; min-width: 0; min-height: 46px; box-sizing: border-box; border: 0; border-radius: 11px;
+    font: inherit; font-size: 16px; font-weight: 700; background: #293e9b; color: #ffffff;
   }
-  .rec button.ln { background: #ffffff; color: #293e9b; border: 1.5px solid #293e9b; }
+  .rec .rb button.ln { background: #ffffff; color: #293e9b; border: 1.5px solid #293e9b; }
   .rec button[hidden] { display: none; }
   .rec button[disabled] { opacity: .45; }
+  .rec .sm {
+    flex: 0 0 auto; min-height: 34px; padding: 0 12px; border: 1px solid #c9ccd6; border-radius: 9px; background: #ffffff;
+    font: inherit; font-size: 14px; font-weight: 700; color: #293e9b;
+  }
+  /* 작게: 오른쪽 아래 알약 하나(시간만) — 누르면 다시 크게 */
+  .rec.min { left: auto; right: 10px; width: auto; padding: 6px 6px 6px 12px; border-radius: 22px; }
+  .rec.min .rt { font-size: 16px; cursor: pointer; }
+  .rec.min .rh, .rec.min .rs, .rec.min .rw, .rec.min .rb { display: none; }
+  .rec.min.wn { background: #fff4cc; }
 </style>
 <noscript><style>.splash { display: none; }</style></noscript>
 <script src="kakao.js"></script><script src="home.js"></script><!-- 홈 화면에 놓아 두기 돕기(12-12) --><!-- 카카오 로그인(12-10) — 앱 칸이 '안녕'을 보내기 전에 듣고 있어야 해서 head 에, async·defer 없이 -->
@@ -99,14 +117,20 @@
     allow="microphone; clipboard-write; fullscreen"></iframe>
 </div>
 
-<div class="rec" id="rec" hidden role="dialog" aria-modal="true" aria-label="초등부 회의 녹음">
-  <p class="rh">초등부 회의 녹음</p>
-  <p class="rt" role="timer" aria-live="off"><i id="recDot" hidden></i><span id="recL">녹음 준비 중</span> <span id="recN">00:00</span></p>
-  <p class="rs" id="recS" role="status" aria-live="polite">마이크를 켜는 중…</p>
-  <button type="button" id="recP" class="ln" hidden>일시정지</button>
-  <button type="button" id="recE" hidden>끝내고 올리기</button>
-  <button type="button" id="recG" hidden>녹음 시작</button>
-  <button type="button" id="recX" class="ln" hidden>닫기</button>
+<div class="rec" id="rec" hidden role="region" aria-label="회의 녹음">
+  <div class="rr">
+    <p class="rt" id="recT" role="timer" aria-live="off"><i id="recDot" hidden></i><span id="recL">녹음 준비 중</span> <span id="recN">00:00</span></p>
+    <button type="button" class="sm" id="recM">작게</button>
+  </div>
+  <p class="rh" id="recH">녹음하는 동안 카톡 등 다른 앱으로 가거나 화면을 끄면 녹음이 끊겨요 · 이 앱 안에서는 마음대로 쓰셔도 돼요</p>
+  <div class="rw" id="recW" hidden role="alert"><p id="recWt"></p><button type="button" class="sm" id="recWk">확인</button></div>
+  <p class="rs" id="recS" role="status" aria-live="polite"></p>
+  <div class="rb">
+    <button type="button" id="recP" class="ln" hidden>일시정지</button>
+    <button type="button" id="recE" hidden>끝내고 올리기</button>
+    <button type="button" id="recG" hidden>녹음 시작</button>
+    <button type="button" id="recX" class="ln" hidden>닫기</button>
+  </div>
 </div>
 
 <div class="splash" id="splash" role="status" aria-live="polite">
@@ -184,26 +208,33 @@
   }, 20000);
   document.getElementById('retry').addEventListener('click', function () { location.reload(); });
 
-  // ── 회의 녹음(12-10) ──
-  // 앱(구글 쪽 칸)이 처음 뜰 때 {pk:'hello'} → 이 페이지가 {pk:'wrap'} 로 답한다(앱은 그때부터 팝업 대신 이 화면을 연다).
+  // ── 회의 녹음(12-10 · 12-13 떠 있는 창) ──
+  // 앱(구글 쪽 칸)이 처음 뜰 때 {pk:'hello'} → 이 페이지가 {pk:'wrap'} 로 답한다(앱은 그때부터 팝업 대신 이 창을 연다).
   // 녹음은 이 페이지가 하고, 올리기는 조각마다 앱 칸에 넘겨 로그인한 선생님 이름으로 서버(recStart·recChunk·recEnd)에 올린다.
-  // 서버가 임기 중 교사 임원단인지 다시 본다. 로그인 표는 앱 칸 밖으로 나오지 않는다.
+  // 서버가 녹음할 수 있는 사람인지 다시 본다. 로그인 표는 앱 칸 밖으로 나오지 않는다.
+  // 12-13: 화면 전체 대신 탭 막대 위에 떠 있는 작은 창(앱은 그대로 씀). 폰은 이 페이지가 뒤로 가면(다른 앱·화면 꺼짐) 마이크 소리를 0으로 준다 →
+  //   뒤로 갔다 오면·마이크가 끊기면(mute)·소리가 5초 넘게 완전히 0이면 진동 + 경고, 끊긴 구간(녹음 시작 기준 초)을 recEnd 에 같이 보낸다.
+  //   마이크가 아예 꺼지면(전화 등) 다시 받아 새 조각 묶음(segs)으로 이어 녹음한다 — 서버가 묶음마다 파일을 따로 만든다(_2 …).
   var APP = null, RQ = {}, rqn = 0;
   var R = {
     box: document.getElementById('rec'), dot: document.getElementById('recDot'), L: document.getElementById('recL'),
     N: document.getElementById('recN'), S: document.getElementById('recS'), P: document.getElementById('recP'),
-    E: document.getElementById('recE'), G: document.getElementById('recG'), X: document.getElementById('recX')
+    E: document.getElementById('recE'), G: document.getElementById('recG'), X: document.getElementById('recX'),
+    M: document.getElementById('recM'), T: document.getElementById('recT'), H: document.getElementById('recH'),
+    W: document.getElementById('recW'), Wt: document.getElementById('recWt'), Wk: document.getElementById('recWk')
   };
   var mr = null, st = null, rid = null, buf = [], bsz = 0, idx = 0, q = Promise.resolve(), acc = 0, t0 = 0, on = false,
-    tm = null, wl = null, mime = '', ext = 'webm', fail = 0, ending = false, lastFlush = 0, state = '', lastMsg = '';
+    tm = null, wl = null, mime = '', ext = 'webm', fail = 0, ending = false, lastFlush = 0, state = '', lastMsg = '',
+    segs = [], gaps = [], gap = null, cond = {}, zs = 0, ac = null, an = null, src = null, fb = null, lct = -1, regot = false, small = false;
+  var AUD = { audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } };
   function fromApp(o) { return o === 'https://script.google.com' || /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com$/.test(o); }
   window.addEventListener('message', function (e) {
     if (!fromApp(String(e.origin || '')) || !e.source) return;
     var d = e.data || {};
-    if (d.pk === 'hello') { APP = { w: e.source, o: e.origin }; try { e.source.postMessage({ pk: 'wrap', v: 1 }, e.origin); } catch (x) { } return; }
+    if (d.pk === 'hello') { APP = { w: e.source, o: e.origin }; try { e.source.postMessage({ pk: 'wrap', v: 2 }, e.origin); } catch (x) { } return; }
     if (!APP || e.source !== APP.w) return;
     if (d.pk === 'recr' && RQ[d.rq]) { RQ[d.rq](d); return; }
-    if (d.pk === 'recui' && d.op === 'open') openRec();
+    if (d.pk === 'recui' && d.op === 'open') { var tb = Number(d.tb); if (tb >= 40 && tb <= 160) R.box.style.bottom = 'calc(env(safe-area-inset-bottom) + ' + (tb + 10) + 'px)'; openRec(); }   // 앱 탭 막대 높이(글자 크기에 따라 다름) 바로 위에
   });
   function up(fn, a) {
     return new Promise(function (ok, no) {
@@ -214,73 +245,173 @@
     });
   }
   function tell(m) { try { APP && APP.w.postMessage({ pk: 'recdone', msg: m || '' }, APP.o); } catch (x) { } }
-  function say(x) { R.S.textContent = x; }
+  function say(x) { R.S.textContent = x || ''; }
   function mmss(s) { s = Math.floor(s); var m = Math.floor(s / 60); return (m < 10 ? '0' : '') + m + ':' + (s % 60 < 10 ? '0' : '') + s % 60; }
+  function dur(s) { s = Math.round(s); var m = Math.floor(s / 60), r = s % 60; return m ? m + '분' + (r ? ' ' + r + '초' : '') : r + '초'; }
   function secs() { return (acc + (on ? Date.now() - t0 : 0)) / 1000; }
+  function setSmall(v) { small = !!v; R.box.classList.toggle('min', small); R.M.textContent = small ? '크게' : '작게'; R.M.setAttribute('aria-label', small ? '녹음 창 크게' : '녹음 창 작게'); }
   function ui(k) {
     state = k;
     var L = { prep: '녹음 준비 중', rec: '녹음 중', pause: '일시정지', up: '올리는 중', upfail: '올리지 못함', done: '올렸어요', short: '저장 안 함', err: '녹음 못 함' };
     R.L.textContent = L[k] || '';
     R.dot.hidden = k !== 'rec';
     R.N.hidden = k === 'err';
-    R.P.hidden = !(k === 'rec' || k === 'pause'); R.P.textContent = k === 'pause' ? '이어서 녹음' : '일시정지';
+    R.H.hidden = !(k === 'prep' || k === 'rec' || k === 'pause');
+    R.P.hidden = !(k === 'rec' || k === 'pause'); R.P.textContent = k === 'pause' ? '이어서' : '일시정지';
     R.E.hidden = !(k === 'rec' || k === 'pause' || k === 'up' || k === 'upfail'); R.E.disabled = k === 'up'; R.E.textContent = k === 'up' ? '올리는 중…' : '끝내고 올리기';
     R.G.hidden = !(k === 'err' || k === 'short'); R.G.textContent = k === 'err' ? '다시 시도' : '다시 녹음';
     R.X.hidden = !(k === 'err' || k === 'short' || k === 'done');
+    if (k === 'err' || k === 'short' || k === 'done' || k === 'upfail') setSmall(false);
+    chk();
+  }
+  // 끊긴 구간: 뒤로 감(hide)·마이크 끊김(mute)·소리 0(zero)·마이크 꺼짐(end) 중 하나라도 켜져 있는 녹음 시간
+  var WHY = { end: '마이크가 꺼졌음', mute: '마이크가 끊겼음', hide: '다른 앱에 가 있었거나 화면이 꺼졌음', zero: '마이크 소리가 0' };
+  var WHYS = { end: '마이크 꺼짐', mute: '마이크 끊김', hide: '다른 앱·화면 꺼짐', zero: '소리 0' };
+  function chk(back) {
+    var bad = state === 'rec' && !!(cond.hide || cond.mute || cond.zero || cond.end);
+    if (bad && !gap) gap = { s: Math.max(0, secs() - (back || 0)), w: {} };
+    if (gap) for (var k in cond) if (cond[k]) gap.w[k] = 1;
+    if (!bad && gap) closeGap();
+  }
+  function setC(k, v, back) { if (!!cond[k] === !!v) return; cond[k] = !!v; chk(back); }
+  function closeGap() {
+    var g = gap; gap = null;
+    var e = secs(), d = e - g.s;
+    if (d < 2) return;
+    var k = g.w.end ? 'end' : g.w.mute ? 'mute' : g.w.hide ? 'hide' : 'zero';
+    gaps.push([Math.round(g.s), Math.round(e), WHYS[k]]);
+    warn(dur(d) + ' 동안 녹음이 안 됐어요(' + WHY[k] + ')');
+  }
+  function buzz() { try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (x) { } }
+  function warn(t) { R.Wt.textContent = t; R.W.hidden = false; R.box.classList.add('wn'); setSmall(false); buzz(); }
+  function unwarn() { R.W.hidden = true; R.box.classList.remove('wn'); }
+  function gapSum() { var s = 0; gaps.forEach(function (g) { s += g[1] - g[0]; }); return s; }
+  // 소리 크기 재기(AnalyserNode) — 녹음은 마이크를 바로 녹음하고, 이것은 재기만 한다. 재기가 안 되면(오디오 꺼짐) 0 판단을 하지 않는다
+  function meter(s) {
+    try {
+      var A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      if (!ac) { ac = new A(); an = ac.createAnalyser(); an.fftSize = 2048; fb = an.getFloatTimeDomainData ? new Float32Array(2048) : new Uint8Array(2048); }
+      if (ac.state !== 'running' && ac.resume) ac.resume().catch(function () { });
+      try { src && src.disconnect(); } catch (x) { }
+      src = ac.createMediaStreamSource(s); src.connect(an);
+    } catch (x) { ac = null; an = null; src = null; }
+  }
+  function silent() {   // 지금 들어오는 소리가 완전히 0인가(디지털 0 — 조용한 방의 작은 소리와 다름)
+    if (!an || !ac || ac.state !== 'running' || ac.currentTime === lct) return false;   // 오디오가 멈춰 있으면(시각이 안 감) 재지 않는다
+    lct = ac.currentTime;
+    var m = 0, i;
+    if (fb instanceof Float32Array) { an.getFloatTimeDomainData(fb); for (i = 0; i < fb.length; i++) { var v = fb[i] < 0 ? -fb[i] : fb[i]; if (v > m) m = v; } return m < 1e-6; }
+    an.getByteTimeDomainData(fb); for (i = 0; i < fb.length; i++) if (fb[i] !== 128) return false; return true;
+  }
+  function look() {   // 0.5초마다 — 화면이 보일 때만 소리 0을 잰다
+    if (state !== 'rec' || document.hidden) { zs = 0; return; }
+    if (silent()) {
+      if (!zs) zs = Date.now();
+      if (!cond.zero && Date.now() - zs >= 5000) { setC('zero', true, (Date.now() - zs) / 1000); if (!cond.end && !cond.mute) warn('지금 마이크 소리가 들어오지 않아요. 다른 앱이 마이크를 쓰고 있으면 닫아 주세요'); }
+    } else { zs = 0; if (cond.zero) setC('zero', false); }
+  }
+  function hook(s) {
+    s.getAudioTracks().forEach(function (tr) {
+      tr.onended = function () { if (st === s) lost(); };
+      tr.onmute = function () { if (st !== s) return; setC('mute', true); if (!document.hidden && state === 'rec') warn('마이크가 끊겼어요. 전화나 다른 앱이 마이크를 쓰는 중이면 끝난 뒤 저절로 이어져요'); };
+      tr.onunmute = function () { if (st === s) setC('mute', false); };
+    });
+    cond.mute = s.getAudioTracks().some(function (tr) { return tr.muted; });
+    meter(s);
   }
   function b64(blob) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { var u = String(r.result); ok(u.slice(u.indexOf(',') + 1)); }; r.onerror = no; r.readAsDataURL(blob); }); }
   function tryUp(fn, a, k) {
     return up(fn, a).catch(function (e) {
-      if (k >= 4 || /NO_PERM|NEED_LOGIN|BAD/.test(String(e.code))) throw e;
+      if (k >= 4 || /NO_PERM|NEED_LOGIN|BAD|TEST_RO/.test(String(e.code))) throw e;
       if (state === 'rec') say('인터넷 연결을 기다리는 중…');
       return new Promise(function (r) { setTimeout(r, 3000 * (k + 1)); }).then(function () { return tryUp(fn, a, k + 1); });
     });
   }
   function send(n, blob) {
     q = q.then(function () { return b64(blob); }).then(function (d) { return tryUp('recChunk', [rid, n, d], 0); })
-      .then(function () { if (state === 'rec') say('녹음 중 · 화면을 켜 두세요'); }, function () { fail++; if (state === 'rec') say('인터넷이 끊겨 빠진 부분이 있어요 · 녹음은 계속돼요'); });
+      .then(function () { if (state === 'rec' && !fail) say(''); }, function () { fail++; if (state === 'rec') say('인터넷이 끊겨 빠진 부분이 있어요 · 녹음은 계속돼요'); });
     return q;
   }
   function flush() { if (!buf.length) return; var b = new Blob(buf, { type: mime || 'audio/webm' }); buf = []; bsz = 0; lastFlush = Date.now(); send(idx++, b); }
-  function lock() { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (w) { wl = w; }, function () { }); }
+  function mk(s) {   // 녹음기 하나 — 마이크를 다시 받으면 새로 만든다(그 조각부터 새 파일)
+    var m = new MediaRecorder(s, mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 });
+    m.addEventListener('stop', function () { m.__off = 1; });
+    m.ondataavailable = function (e) {
+      if (e.data && e.data.size) { buf.push(e.data); bsz += e.data.size; }
+      if (m === mr && m.state === 'recording' && (bsz >= 4e6 || Date.now() - lastFlush >= 12e4)) flush();   // 2분 조각
+    };
+    return m;
+  }
+  function lock() { if (navigator.wakeLock && !document.hidden) navigator.wakeLock.request('screen').then(function (w) { wl = w; }, function () { }); }
   function stopAll() {
     try { st && st.getTracks().forEach(function (x) { x.stop(); }); } catch (x) { }
     clearInterval(tm); tm = null;
     try { wl && wl.release(); } catch (x) { } wl = null;
+    try { src && src.disconnect(); } catch (x) { } src = null;
+  }
+  function after(m, fn) {   // 녹음기가 멈춘 뒤(마지막 조각까지 받은 뒤) fn — 이미 멈췄으면 바로
+    if (m.__off) { fn(); return; }
+    m.addEventListener('stop', fn, { once: true });
+    if (m.state !== 'inactive') { try { m.stop(); } catch (x) { fn(); } }
+    setTimeout(fn, 4000);   // stop 이 오지 않는 브라우저 대비
+  }
+  function lost() {   // 마이크가 아예 꺼짐(전화 등) — 녹음은 끝내지 않고, 화면이 보이면 다시 받는다
+    if (!mr || ending) return;
+    setC('end', true);
+    if (!document.hidden) warn('마이크가 꺼졌어요. 다시 켜는 중이에요');
+    regain();
+  }
+  function regain() {
+    if (!cond.end || ending || regot || document.hidden) return;   // 화면이 안 보이면 돌아왔을 때(visibilitychange) 다시
+    regot = true;
+    navigator.mediaDevices.getUserMedia(AUD).then(function (s) {
+      regot = false;
+      if (!cond.end || ending || !mr) { s.getTracks().forEach(function (x) { x.stop(); }); return; }
+      var old = mr, gone = 0, go = function () {
+        if (gone++) return;
+        if (ending) { s.getTracks().forEach(function (x) { x.stop(); }); return; }
+        flush();                                   // 앞 녹음기 것은 앞 묶음으로 다 보낸다
+        segs.push([idx, Math.round(secs())]);      // 이 조각부터 새 파일 · 녹음 시작 뒤 몇 초부터
+        try { st.getTracks().forEach(function (x) { x.stop(); }); } catch (x) { }
+        st = s; hook(s); mr = mk(s); lastFlush = Date.now();
+        mr.start(10000); if (state === 'pause') mr.pause();
+        setC('end', false);
+      };
+      after(old, go);
+    }, function () { regot = false; setTimeout(regain, 5000); });
   }
   function openRec() {
-    R.box.hidden = false;
-    if (mr && mr.state !== 'inactive') return;      // 이미 녹음 중이면 화면만 다시 보인다
+    R.box.hidden = false; setSmall(false);
+    if (mr && mr.state !== 'inactive') return;      // 이미 녹음 중이면 창만 다시 크게
     if (state === 'up' || state === 'upfail') return;
+    if (cond.end) { regain(); return; }
     startRec();
   }
   function startRec() {
+    unwarn(); segs = []; gaps = []; gap = null; cond = {}; zs = 0;
     ui('prep'); R.N.textContent = '00:00'; say('마이크를 켜는 중…');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { ui('err'); say('이 브라우저는 녹음을 못 해요. 크롬(아이폰은 사파리)에서 열어 주세요'); return; }
     mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].filter(function (x) { return MediaRecorder.isTypeSupported(x); })[0] || '';
     ext = mime.indexOf('mp4') >= 0 ? 'm4a' : mime.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
-    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } })
+    navigator.mediaDevices.getUserMedia(AUD)
       .then(function (s) { st = s; return up('recStart', [ext]); })
       .then(function (r) {
         rid = r.id; idx = 0; buf = []; bsz = 0; fail = 0; ending = false; q = Promise.resolve();
-        mr = new MediaRecorder(st, mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 });
-        mr.ondataavailable = function (e) {
-          if (e.data && e.data.size) { buf.push(e.data); bsz += e.data.size; }
-          if (mr && mr.state === 'recording' && (bsz >= 4e6 || Date.now() - lastFlush >= 12e4)) flush();   // 2분 조각
-        };
-        st.getAudioTracks().forEach(function (tr) { tr.onended = function () { finish('전화 등으로 마이크가 끊겨 여기까지 저장해요'); }; });
+        segs = [[0, 0]];
+        hook(st); mr = mk(st);
         acc = 0; t0 = Date.now(); on = true; lastFlush = t0;
         mr.start(10000);
-        ui('rec'); say('녹음 중 · 화면을 켜 두세요'); lock();
-        tm = setInterval(function () { var s = secs(); R.N.textContent = mmss(s); if (s >= 7200) finish('2시간이 지나 자동으로 끝냈어요'); }, 500);
+        ui('rec'); say(''); lock();
+        tm = setInterval(function () { var s = secs(); R.N.textContent = mmss(s); look(); if (s >= 7200) finish('2시간이 지나 자동으로 끝냈어요'); }, 500);
       })
       .catch(function (e) {
         stopAll(); mr = null;
         var n = String(e && (e.code || e.name || e.message) || e);
         ui('err');
         say(/NotAllowed|Permission|denied|Security/i.test(n) ? '마이크 허락이 필요해요. 주소창 왼쪽 자물쇠(또는 설정 › 사이트 설정 › 마이크)에서 이 주소의 마이크를 허용한 뒤 [다시 시도]를 눌러 주세요'
-          : /NO_PERM/.test(n) ? '회의 녹음은 교사 임원단만 할 수 있어요'
+          : /NO_PERM/.test(n) ? '회의 녹음은 부장 선생님만 할 수 있어요'
           : /NEED_LOGIN/.test(n) ? '로그인이 풀렸어요. 앱에서 다시 들어간 뒤 해 주세요'
+          : /TEST_RO/.test(n) ? '시험으로 들어온 화면이라 녹음을 올리지 않아요'
           : /NotFound|DevicesNotFound/i.test(n) ? '마이크를 찾지 못했어요'
           : /NOAPP/.test(n) ? '앱이 아직 다 뜨지 않았어요. 잠시 뒤 [다시 시도]를 눌러 주세요'
           : '녹음을 시작하지 못했어요. [다시 시도]를 눌러 주세요');
@@ -291,31 +422,44 @@
     ending = true;
     var s0 = secs(); acc = s0 * 1000; on = false;
     var short = s0 < 30;
-    ui('up');
-    var done = function () {
+    ui('up');                                        // 열려 있던 끊긴 구간은 여기서 닫힌다
+    var meta = { v: 1, gaps: gaps.slice(0, 200), segs: segs.slice(0, 50) };
+    var dn = 0, done = function () {
+      if (dn++) return;
       flush();
-      say(short ? '30초보다 짧아 저장하지 않아요' : '올리는 중… 이 화면을 닫지 마세요');
-      q.then(function () { return tryUp('recEnd', [rid, fail ? 0 : idx, s0, short ? 1 : 0], 0); }).then(function () {
-        stopAll(); mr = null; ending = false;
+      say(short ? '30초보다 짧아 저장하지 않아요' : '올리는 중… 이 앱을 닫지 마세요');
+      q.then(function () { return tryUp('recEnd', [rid, fail ? 0 : idx, s0, short ? 1 : 0, meta], 0); }).then(function () {
+        stopAll(); mr = null; ending = false; cond = {};
         if (short) { ui('short'); say('30초보다 짧아 저장하지 않았어요'); return; }
-        lastMsg = (why ? why + ' · ' : '') + '녹음 올림 · 회의록은 Claude 가 정리 중' + (fail ? ' (빠진 부분 있음)' : '');
+        var gs = gaps.length ? ' · 녹음이 끊긴 곳 ' + gaps.length + '곳(모두 ' + dur(gapSum()) + ')' : '';
+        lastMsg = (why ? why + ' · ' : '') + '녹음 올림 · 회의록은 Claude 가 정리 중' + (fail ? ' (빠진 부분 있음)' : '') + gs;
         ui('done'); say(lastMsg); tell(lastMsg);
       }, function () { ending = false; ui('upfail'); say('올리지 못했어요. 인터넷을 확인하고 [끝내고 올리기]를 다시 눌러 주세요'); });
     };
-    if (mr.state !== 'inactive') { mr.onstop = done; try { mr.stop(); } catch (x) { done(); } } else done();
+    after(mr, done);
   }
   R.P.addEventListener('click', function () {
     if (!mr) return;
-    if (mr.state === 'recording') { mr.pause(); acc += Date.now() - t0; on = false; ui('pause'); say('잠시 멈춤 · [이어서 녹음]을 누르세요'); }
-    else if (mr.state === 'paused') { mr.resume(); t0 = Date.now(); on = true; ui('rec'); say('녹음 중 · 화면을 켜 두세요'); }
+    if (mr.state === 'recording') { mr.pause(); acc += Date.now() - t0; on = false; ui('pause'); say('잠시 멈춤 · [이어서]를 누르세요'); }
+    else if (mr.state === 'paused') { mr.resume(); t0 = Date.now(); on = true; zs = 0; ui('rec'); say(''); }
   });
   R.E.addEventListener('click', function () { if (state === 'upfail') { ending = false; finish(''); } else finish(''); });
   R.G.addEventListener('click', startRec);
-  R.X.addEventListener('click', function () { R.box.hidden = true; tell(state === 'done' ? lastMsg : ''); state = ''; });
+  R.X.addEventListener('click', function () { R.box.hidden = true; unwarn(); tell(state === 'done' ? lastMsg : ''); state = ''; });
+  R.M.addEventListener('click', function () { setSmall(!small); });
+  R.T.addEventListener('click', function () { if (small) setSmall(false); });
+  R.Wk.addEventListener('click', unwarn);
+  R.box.addEventListener('pointerdown', function () { if (ac && ac.state !== 'running') ac.resume().catch(function () { }); });
   document.addEventListener('visibilitychange', function () {
-    if (!mr || mr.state === 'inactive' || document.hidden) return;
-    lock(); if (state === 'rec') say('녹음 중 · 화면을 켜 두세요');
+    if (!mr || (state !== 'rec' && state !== 'pause')) return;
+    setC('hide', document.hidden);                // 돌아오면 끊긴 시간을 재서 경고(진동)
+    if (document.hidden) return;
+    lock(); zs = 0;
+    if (ac && ac.state !== 'running') ac.resume().catch(function () { });
+    if (cond.end) regain();
   });
+  window.__pkRec = function () { return { state: state, gaps: gaps.slice(), segs: segs.slice(), cond: JSON.parse(JSON.stringify(cond)), meter: !!(ac && ac.state === 'running'), small: small }; };   // 시험용(_테스트\t104_녹음_떠있는창.py) — 사람 정보 없음
+  window.__pkRecEv = function (t) { try { st && st.getAudioTracks().forEach(function (tr) { tr.dispatchEvent(new Event(t)); }); } catch (x) { } };   // 시험용: 마이크 끊김·꺼짐 흉내
   window.addEventListener('beforeunload', function (e) { if (mr && mr.state !== 'inactive') { e.preventDefault(); e.returnValue = ''; } });
 
   if ('serviceWorker' in navigator) {

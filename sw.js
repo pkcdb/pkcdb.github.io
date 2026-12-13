@@ -4,7 +4,7 @@
 // 껍데기를 고치면 아래 판 이름의 숫자를 올린다 → 옛 캐시는 지워진다.
 
 const PREFIX = 'pleroma-shell-';
-const VERSION = PREFIX + 'v6';   // v6: 카톡 미리보기 og(12-12) · v5: 홈 화면에 놓아 두기 home.js(12-12) · v4: 카카오 로그인 kakao.js(12-10)
+const VERSION = PREFIX + 'v7';   // v7: 회의 녹음 떠 있는 창·끊김 알림(12-13) · v6: 카톡 미리보기 og(12-12) · v5: 홈 화면에 놓아 두기 home.js(12-12) · v4: 카카오 로그인 kakao.js(12-10)
 const SHELL = [
   './',
   './index.html',
