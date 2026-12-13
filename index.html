@@ -122,7 +122,7 @@
     <p class="rt" id="recT" role="timer" aria-live="off"><i id="recDot" hidden></i><span id="recL">녹음 준비 중</span> <span id="recN">00:00</span></p>
     <button type="button" class="sm" id="recM">작게</button>
   </div>
-  <p class="rh" id="recH">녹음하는 동안 카톡 등 다른 앱으로 가거나 화면을 끄면 녹음이 끊겨요 · 이 앱 안에서는 마음대로 쓰셔도 돼요</p>
+  <p class="rh" id="recH">녹음하는 동안 카톡 등 다른 앱으로 가거나 화면을 끄면 녹음이 끊겨요 · 이 앱 안에서는 마음대로 쓰셔도 돼요. 다른 앱을 쓰거나 화면을 끄실 거면 폰 녹음기로 녹음하고, 끝나면 [폰 녹음 파일 올리기]로 올려 주세요</p>
   <div class="rw" id="recW" hidden role="alert"><p id="recWt"></p><button type="button" class="sm" id="recWk">확인</button></div>
   <p class="rs" id="recS" role="status" aria-live="polite"></p>
   <div class="rb">
@@ -267,6 +267,8 @@
   // 끊긴 구간: 뒤로 감(hide)·마이크 끊김(mute)·소리 0(zero)·마이크 꺼짐(end) 중 하나라도 켜져 있는 녹음 시간
   var WHY = { end: '마이크가 꺼졌음', mute: '마이크가 끊겼음', hide: '다른 앱에 가 있었거나 화면이 꺼졌음', zero: '마이크 소리가 0' };
   var WHYS = { end: '마이크 꺼짐', mute: '마이크 끊김', hide: '다른 앱·화면 꺼짐', zero: '소리 0' };
+  // 12-13 밤 부장 "녹음은 백그라운드에서 계속 녹음될수잇게바꿔줘" — 웹 페이지는 폰이 마이크를 막아 못 이어 가므로, 폰 녹음기로 녹음해 앱 회의록 화면의 [폰 녹음 파일 올리기]로 올리게 안내
+  var FILEHINT = '다른 앱을 쓰실 거면 폰 녹음기로 녹음하고, 끝나면 [폰 녹음 파일 올리기]로 올려 주세요';
   function chk(back) {
     var bad = state === 'rec' && !!(cond.hide || cond.mute || cond.zero || cond.end);
     if (bad && !gap) gap = { s: Math.max(0, secs() - (back || 0)), w: {} };
@@ -280,7 +282,7 @@
     if (d < 2) return;
     var k = g.w.end ? 'end' : g.w.mute ? 'mute' : g.w.hide ? 'hide' : 'zero';
     gaps.push([Math.round(g.s), Math.round(e), WHYS[k]]);
-    warn(dur(d) + ' 동안 녹음이 안 됐어요(' + WHY[k] + ')');
+    warn(dur(d) + ' 동안 녹음이 안 됐어요(' + WHY[k] + ')' + (k === 'hide' || k === 'zero' ? '. ' + FILEHINT : ''));
   }
   function buzz() { try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (x) { } }
   function warn(t) { R.Wt.textContent = t; R.W.hidden = false; R.box.classList.add('wn'); setSmall(false); buzz(); }
